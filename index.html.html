@@ -1,0 +1,1205 @@
+<!DOCTYPE html>
+<html lang="th" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>เว็ปสรุปประมูลรายบุคคล - ROOC Guild Loot Summary</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: { sans: ['Prompt', 'Inter', 'sans-serif'] },
+                    colors: {
+                        navy: { 950: '#050810', 900: '#0b1120', 850: '#10182d', 800: '#162038', 700: '#223152' },
+                        gold: { 300: '#fce38a', 400: '#f4c542', 500: '#eab308', 600: '#ca8a04' },
+                        cyanro: { 400: '#38bdf8', 500: '#0ea5e9', 600: '#0284c7' }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #050810;
+            background-image:
+                radial-gradient(circle at 15% 10%, rgba(14, 165, 233, 0.09) 0%, transparent 42%),
+                radial-gradient(circle at 85% 90%, rgba(234, 179, 8, 0.08) 0%, transparent 45%);
+            background-attachment: fixed;
+            color: #e2e8f0;
+        }
+        ::-webkit-scrollbar { width: 8px; height: 8px; }
+        ::-webkit-scrollbar-track { background: #0b1120; }
+        ::-webkit-scrollbar-thumb { background: #223152; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #38bdf8; }
+        .glass-card {
+            background: rgba(16, 24, 45, 0.8);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(56, 189, 248, 0.14);
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.35);
+        }
+        .gold-card {
+            background: linear-gradient(145deg, rgba(22, 32, 56, 0.9), rgba(11, 17, 32, 0.95));
+            border: 1px solid rgba(244, 197, 66, 0.28);
+        }
+        .alert-all-badge {
+            background: linear-gradient(135deg, rgba(153, 27, 27, 0.35), rgba(69, 10, 10, 0.75));
+            border: 1px solid rgba(248, 113, 113, 0.75);
+            box-shadow: 0 0 18px rgba(239, 68, 68, 0.28), inset 0 0 10px rgba(248, 113, 113, 0.12);
+        }
+        .toast-enter { animation: slideUp 0.25s ease-out forwards; }
+        @keyframes slideUp {
+            from { opacity: 0; transform: translateY(16px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased selection:bg-cyanro-500 selection:text-white">
+
+    <!-- Header -->
+    <header class="sticky top-0 z-30 glass-card border-b border-navy-700/80 rounded-none">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
+            <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+                <div class="flex items-center gap-3">
+                    <div class="w-11 h-11 rounded-xl bg-gradient-to-br from-gold-400 to-amber-600 flex items-center justify-center text-navy-950 shadow-lg shadow-gold-500/20 shrink-0">
+                        <i class="fa-solid fa-boxes-stacked text-xl"></i>
+                    </div>
+                    <div>
+                        <h1 class="text-xl sm:text-2xl font-bold text-white flex items-center gap-2">
+                            <span>เว็ปสรุปประมูลรายบุคคล</span>
+                            <span class="text-xs font-semibold px-2 py-0.5 rounded-full bg-gold-500/15 text-gold-400 border border-gold-500/30">ROOC</span>
+                            <span id="liveStatusBadge" class="inline-flex items-center gap-1.5 text-[11px] font-semibold px-2 py-0.5 rounded-full bg-slate-700/60 text-slate-300 border border-slate-600/50">
+                                <span id="liveStatusDot" class="w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse"></span>
+                                <span id="liveStatusText">กำลังเชื่อมต่อ...</span>
+                            </span>
+                        </h1>
+                        <p class="text-xs sm:text-sm text-slate-400">ตรวจสอบว่าแต่ละคนได้หมวดไหน หน้าไหน ชิ้นไหน กี่กล่อง</p>
+                    </div>
+                </div>
+
+                <div class="flex flex-wrap items-center gap-2">
+                    <button onclick="copyAllDiscord()" class="inline-flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-[#5865F2] hover:bg-[#4752C4] text-white text-sm font-medium transition active:scale-95">
+                        <i class="fa-brands fa-discord"></i>
+                        <span>คัดลอกสรุปทั้งหมด</span>
+                    </button>
+                    <button onclick="exportCSV()" class="inline-flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-navy-800 hover:bg-navy-700 text-cyanro-400 border border-cyanro-500/30 text-sm font-medium transition active:scale-95">
+                        <i class="fa-solid fa-file-csv"></i>
+                        <span>Export CSV</span>
+                    </button>
+                    <button onclick="confirmResetDefault()" class="inline-flex items-center gap-2 px-3 py-2.5 rounded-xl bg-navy-800 hover:bg-amber-500/20 text-amber-400 border border-amber-500/25 text-sm font-medium transition active:scale-95" title="รีเซ็ตเป็นข้อมูลเริ่มต้น">
+                        <i class="fa-solid fa-rotate-left"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+
+        <!-- KPI Cards -->
+        <section class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+            <div class="gold-card rounded-2xl p-4 sm:p-5">
+                <p class="text-xs text-slate-400 uppercase tracking-wider">ผู้เล่นทั้งหมด</p>
+                <p id="kpiPlayers" class="mt-1.5 text-2xl sm:text-3xl font-bold text-white">0</p>
+                <p class="text-xs text-gold-400/90 mt-1">Online Player List</p>
+            </div>
+            <div class="glass-card rounded-2xl p-4 sm:p-5">
+                <p class="text-xs text-slate-400 uppercase tracking-wider">รายการทั้งหมด</p>
+                <p id="kpiEntries" class="mt-1.5 text-2xl sm:text-3xl font-bold text-cyanro-400">0</p>
+                <p class="text-xs text-slate-400 mt-1">ช่วงหน้า & ชิ้นที่จัดสรร</p>
+            </div>
+            <div class="glass-card rounded-2xl p-4 sm:p-5">
+                <p class="text-xs text-slate-400 uppercase tracking-wider">กล่องรวมทั้งหมด</p>
+                <p id="kpiBoxes" class="mt-1.5 text-2xl sm:text-3xl font-bold text-gold-400">0</p>
+                <p class="text-xs text-slate-400 mt-1">รวมทุกหมวดหมู่</p>
+            </div>
+            <div class="glass-card rounded-2xl p-4 sm:p-5">
+                <p class="text-xs text-slate-400 uppercase tracking-wider">รับของแล้ว / ส่งแล้ว</p>
+                <p id="kpiDelivered" class="mt-1.5 text-2xl sm:text-3xl font-bold text-emerald-400">0 / 0</p>
+                <div class="mt-2 w-full bg-navy-950 rounded-full h-1.5 overflow-hidden">
+                    <div id="kpiDeliveredBar" class="bg-emerald-400 h-1.5 rounded-full transition-all duration-300" style="width:0%"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Navigation Tabs -->
+        <div class="flex flex-wrap items-center gap-2 border-b border-navy-700/80 pb-px">
+            <button id="tab-players" onclick="switchTab('players')" class="px-4 py-2.5 text-sm font-semibold rounded-t-xl border-b-2 border-gold-400 text-gold-400 bg-navy-800/60 transition flex items-center gap-2">
+                <i class="fa-solid fa-users"></i>
+                <span>สรุปรายบุคคล</span>
+            </button>
+            <button id="tab-categories" onclick="switchTab('categories')" class="px-4 py-2.5 text-sm font-medium rounded-t-xl border-b-2 border-transparent text-slate-400 hover:text-slate-200 hover:bg-navy-800/30 transition flex items-center gap-2">
+                <i class="fa-solid fa-layer-group"></i>
+                <span>สรุปตามหมวดหมู่</span>
+            </button>
+            <button id="tab-parser" onclick="switchTab('parser')" class="px-4 py-2.5 text-sm font-medium rounded-t-xl border-b-2 border-transparent text-slate-400 hover:text-slate-200 hover:bg-navy-800/30 transition flex items-center gap-2">
+                <i class="fa-solid fa-file-lines"></i>
+                <span>วาง/แก้ไขข้อมูลดิบ (Parser)</span>
+            </button>
+        </div>
+
+        <!-- TAB 1: สรุปรายบุคคล -->
+        <section id="view-players" class="space-y-4">
+            <!-- หมายเหตุเตือนสีแดงเด่นชัด: ห้ามกดหน้า ALL -->
+            <div role="alert" class="alert-all-badge rounded-2xl px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-rose-100">
+                <div class="flex items-center gap-3">
+                    <span class="w-8 h-8 rounded-xl bg-rose-500/25 border border-rose-400/60 text-rose-300 flex items-center justify-center shrink-0">
+                        <i class="fa-solid fa-triangle-exclamation text-sm"></i>
+                    </span>
+                    <div class="text-sm">
+                        <span class="font-bold text-rose-300 uppercase tracking-wide mr-1.5">หมายเหตุ:</span>
+                        <span class="font-bold text-white underline decoration-rose-400/80 decoration-2 underline-offset-4">ห้ามกดหน้า ALL</span>
+                        <span class="text-rose-200/85 text-xs sm:text-sm ml-1">กรุณาเลือก เฉพาะ หมวด Card, Feather, Astrocore</span>
+                    </div>
+                </div>
+                <span class="inline-flex items-center self-start sm:self-center gap-1.5 px-2.5 py-1 rounded-lg bg-rose-600/35 border border-rose-400/50 text-rose-200 text-xs font-bold shrink-0">
+                    <i class="fa-solid fa-ban"></i>
+                    <span>ห้ามกดหน้า ALL</span>
+                </span>
+            </div>
+
+            <div class="glass-card rounded-2xl p-4 flex flex-col md:flex-row gap-3">
+                <div class="relative flex-1">
+                    <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-sm"></i>
+                    <input type="text" id="searchPlayer" oninput="renderPlayers()" placeholder="ค้นหารหัส (เช่น 065, 073) หรือชื่อผู้เล่น (เช่น Adachi, กลางคืน)..." class="w-full pl-10 pr-4 py-2.5 bg-navy-900/90 border border-navy-700 rounded-xl text-sm text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-gold-500/50">
+                </div>
+                <select id="filterCategory" onchange="renderPlayers()" class="bg-navy-900/90 border border-navy-700 rounded-xl px-3.5 py-2.5 text-sm text-slate-200 focus:outline-none focus:ring-2 focus:ring-gold-500/50">
+                    <option value="">ทุกหมวดหมู่</option>
+                </select>
+                <select id="filterMainGroup" onchange="renderPlayers()" class="bg-navy-900/90 border border-navy-700 rounded-xl px-3.5 py-2.5 text-sm text-slate-200 focus:outline-none focus:ring-2 focus:ring-gold-500/50">
+                    <option value="">ทุกกลุ่มหลัก (CARD / FEATHER / ASTROCORE)</option>
+                    <option value="CARD">CARD (การ์ด, จิ๊กซอว์บอส)</option>
+                    <option value="FEATHER">FEATHER (ขาว, แดงดำ)</option>
+                    <option value="ASTROCORE">ASTROCORE (Astrocore ทั้งหมด)</option>
+                </select>
+                <select id="filterDelivery" onchange="renderPlayers()" class="bg-navy-900/90 border border-navy-700 rounded-xl px-3.5 py-2.5 text-sm text-slate-200 focus:outline-none focus:ring-2 focus:ring-gold-500/50">
+                    <option value="">ทุกสถานะการรับ</option>
+                    <option value="pending">ยังไม่รับของ</option>
+                    <option value="done">รับของแล้ว</option>
+                </select>
+            </div>
+
+            <div id="playersGrid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4"></div>
+            <div id="playersEmpty" class="hidden glass-card rounded-2xl py-12 text-center text-slate-400">ไม่พบผู้เล่นที่ตรงกับเงื่อนไข</div>
+        </section>
+
+        <!-- TAB 2: สรุปตามหมวดหมู่ -->
+        <section id="view-categories" class="hidden space-y-4">
+            <div id="categoriesGrid" class="grid grid-cols-1 lg:grid-cols-2 gap-4"></div>
+        </section>
+
+        <!-- TAB 3: Parser -->
+        <section id="view-parser" class="hidden space-y-4">
+            <!-- หน้าจอล็อกรหัสผ่าน -->
+            <div id="parserLockScreen" class="glass-card rounded-2xl p-8 sm:p-12 flex flex-col items-center justify-center text-center space-y-4">
+                <div class="w-16 h-16 rounded-2xl bg-amber-500/15 border border-amber-500/35 text-amber-400 flex items-center justify-center shadow-lg shadow-amber-500/10">
+                    <i class="fa-solid fa-lock text-2xl"></i>
+                </div>
+                <div>
+                    <h3 class="text-lg sm:text-xl font-bold text-white">หน้านี้ถูกล็อกด้วยรหัสผ่าน</h3>
+                    <p class="text-xs sm:text-sm text-slate-400 mt-1">กรุณากรอกรหัสผ่านสำหรับผู้ดูแลเพื่อเข้าถึงการวาง/แก้ไขข้อมูลดิบ</p>
+                </div>
+                <form onsubmit="unlockParser(event)" class="w-full max-w-xs space-y-3">
+                    <input type="password" id="parserPasswordInput" placeholder="กรอกรหัสผ่าน..." class="w-full px-4 py-2.5 rounded-xl bg-navy-900/90 border border-navy-700 text-sm text-white text-center placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-gold-500/50">
+                    <button type="submit" class="w-full py-2.5 rounded-xl bg-gradient-to-r from-gold-500 to-amber-500 hover:from-gold-400 hover:to-amber-400 text-navy-950 text-sm font-bold transition active:scale-95">
+                        <i class="fa-solid fa-unlock-keyhole mr-1.5"></i>ปลดล็อก
+                    </button>
+                </form>
+                <p id="parserLockError" class="hidden text-xs font-medium text-rose-400">รหัสผ่านไม่ถูกต้อง กรุณาลองใหม่อีกครั้ง</p>
+            </div>
+
+            <!-- เนื้อหาหน้าวาง/แก้ไขข้อมูลดิบ (แสดงเมื่อปลดล็อกแล้ว) -->
+            <div id="parserContent" class="hidden glass-card rounded-2xl p-5 space-y-4">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                    <div class="flex flex-wrap items-center gap-2">
+                        <button onclick="loadRawTextIntoTextarea()" class="px-3 py-2 rounded-xl bg-navy-800 hover:bg-navy-700 text-xs text-slate-300 border border-navy-700">โหลดข้อมูลปัจจุบัน</button>
+                        <button onclick="convertTextareaThaiNumbers()" class="px-3 py-2 rounded-xl bg-cyanro-600/25 hover:bg-cyanro-600/40 text-xs text-cyanro-300 border border-cyanro-500/40 font-medium flex items-center gap-1.5">
+                            <i class="fa-solid fa-wand-magic-sparkles"></i>
+                            <span>แปลงคำไทยเป็นตัวเลข</span>
+                        </button>
+                        <button onclick="applyRawParser()" class="px-4 py-2 rounded-xl bg-gradient-to-r from-gold-500 to-amber-500 hover:from-gold-400 hover:to-amber-400 text-navy-950 text-xs font-bold">ประมวลผลและอัปเดต</button>
+                    </div>
+                    <button onclick="lockParser()" class="self-start sm:self-center px-3 py-2 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 text-xs text-rose-300 border border-rose-500/35 font-medium flex items-center gap-1.5">
+                        <i class="fa-solid fa-lock"></i>
+                        <span>ล็อกหน้านี้</span>
+                    </button>
+                </div>
+                <textarea id="rawInput" rows="16" class="w-full p-4 rounded-xl bg-navy-950 border border-navy-700 text-xs sm:text-sm font-mono text-slate-200 focus:outline-none focus:ring-2 focus:ring-cyanro-500/50"></textarea>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Player Detail Modal / Drawer -->
+    <div id="playerModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/75 backdrop-blur-sm">
+        <div class="glass-card border border-gold-500/30 rounded-2xl w-full max-w-2xl max-h-[90vh] flex flex-col overflow-hidden shadow-2xl">
+            <div class="flex items-center justify-between gap-4 px-6 py-4 bg-navy-900/95 border-b border-navy-700">
+                <div class="min-w-0">
+                    <div class="flex items-center gap-2">
+                        <span id="modalCode" class="px-2.5 py-0.5 rounded-lg bg-gold-500/15 text-gold-400 font-mono font-bold text-sm border border-gold-500/30 shrink-0"></span>
+                        <h3 id="modalName" class="text-lg sm:text-xl font-bold text-white truncate"></h3>
+                    </div>
+                    <p id="modalSubtitle" class="text-xs text-slate-400 mt-1"></p>
+                </div>
+                <div class="flex items-center gap-2 sm:gap-3 shrink-0">
+                    <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-rose-600/25 border border-rose-400/75 text-rose-200 text-xs font-bold shadow-[0_0_14px_rgba(239,68,68,0.35)] select-none" title="หมายเหตุสำคัญ: ห้ามกดหน้า ALL">
+                        <i class="fa-solid fa-triangle-exclamation text-rose-300 text-[11px]"></i>
+                        <span>ห้ามกดหน้า ALL</span>
+                    </span>
+                    <span class="hidden sm:inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-gold-500/10 border border-gold-500/25 text-gold-300/90 text-xs font-semibold tracking-widest uppercase select-none">
+                        <i class="fa-solid fa-gavel text-[10px] text-cyanro-400"></i>
+                        <span>Guild Auction</span>
+                    </span>
+                    <button onclick="closePlayerModal()" class="text-slate-400 hover:text-white p-2 rounded-lg hover:bg-navy-800 transition">
+                        <i class="fa-solid fa-xmark text-lg"></i>
+                    </button>
+                </div>
+            </div>
+
+            <div id="modalBody" class="p-6 overflow-y-auto space-y-4 flex-1"></div>
+
+            <div class="flex flex-wrap items-center justify-between gap-3 px-6 py-4 bg-navy-900/95 border-t border-navy-700">
+                <label class="inline-flex items-center gap-2.5 cursor-pointer select-none">
+                    <input type="checkbox" id="modalDeliveredCheckbox" class="w-4 h-4 accent-emerald-500 rounded">
+                    <span class="text-sm font-medium text-emerald-400">รับของครบแล้ว / ส่งของแล้ว</span>
+                </label>
+                <div class="flex items-center gap-2">
+                    <button id="modalCopyDiscordBtn" class="px-4 py-2 rounded-xl bg-[#5865F2] hover:bg-[#4752C4] text-white text-sm font-medium flex items-center gap-2">
+                        <i class="fa-brands fa-discord"></i>
+                        <span>คัดลอกส่ง Discord คนนี้</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Custom Confirm Modal -->
+    <div id="confirmModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/75 backdrop-blur-sm">
+        <div class="glass-card border border-amber-500/30 rounded-2xl w-full max-w-sm p-6 text-center space-y-4">
+            <div class="w-12 h-12 mx-auto rounded-full bg-amber-500/15 text-amber-400 flex items-center justify-center">
+                <i class="fa-solid fa-rotate-left text-xl"></i>
+            </div>
+            <div>
+                <h3 class="text-lg font-bold text-white">รีเซ็ตข้อมูลเริ่มต้น?</h3>
+                <p class="text-sm text-slate-400 mt-1">ข้อมูลที่แก้ไขหรือวางใหม่จะถูกแทนที่ด้วยชุดข้อมูลต้นฉบับ</p>
+            </div>
+            <div class="flex gap-3">
+                <button onclick="closeConfirmModal()" class="flex-1 py-2.5 rounded-xl bg-navy-800 hover:bg-navy-700 text-slate-300 text-sm">ยกเลิก</button>
+                <button onclick="resetToDefault()" class="flex-1 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-navy-950 text-sm font-bold">ยืนยัน</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Container -->
+    <div id="toastContainer" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'rooc-guild-auction';
+        const defaultFirebaseConfig = {
+            apiKey: "AIzaSyBFHbjykjHzP1KX0w6RWbkmMfmoz_6Fo2E",
+            authDomain: "rooc-c15ab.firebaseapp.com",
+            projectId: "rooc-c15ab",
+            storageBucket: "rooc-c15ab.firebasestorage.app",
+            messagingSenderId: "600203894961",
+            appId: "1:600203894961:web:60cfdfa7e4d8c830f3c290",
+            measurementId: "G-1GG4MB4P9V"
+        };
+        const firebaseConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : defaultFirebaseConfig;
+
+        let db = null;
+        let auth = null;
+        let currentUser = null;
+        let sharedDocRef = null;
+        let unsubscribeSnapshot = null;
+
+        function setLiveStatus(mode, text) {
+            const badge = document.getElementById('liveStatusBadge');
+            const dot = document.getElementById('liveStatusDot');
+            const label = document.getElementById('liveStatusText');
+            if (!badge || !dot || !label) return;
+            label.textContent = text;
+            if (mode === 'live') {
+                badge.className = 'inline-flex items-center gap-1.5 text-[11px] font-semibold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/35';
+                dot.className = 'w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse';
+            } else if (mode === 'error') {
+                badge.className = 'inline-flex items-center gap-1.5 text-[11px] font-semibold px-2 py-0.5 rounded-full bg-rose-500/15 text-rose-300 border border-rose-500/35';
+                dot.className = 'w-1.5 h-1.5 rounded-full bg-rose-400';
+            } else {
+                badge.className = 'inline-flex items-center gap-1.5 text-[11px] font-semibold px-2 py-0.5 rounded-full bg-slate-700/60 text-slate-300 border border-slate-600/50';
+                dot.className = 'w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse';
+            }
+        }
+
+        window.cloudSync = {
+            ready: false,
+            async init() {
+                if (!firebaseConfig) {
+                    setLiveStatus('error', 'ออฟไลน์ (ไม่มีค่าเชื่อมต่อ)');
+                    return;
+                }
+                try {
+                    const app = initializeApp(firebaseConfig);
+                    auth = getAuth(app);
+                    db = getFirestore(app);
+
+                    if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                        const cred = await signInWithCustomToken(auth, __initial_auth_token);
+                        currentUser = cred.user;
+                    } else {
+                        const cred = await signInAnonymously(auth);
+                        currentUser = cred.user;
+                    }
+
+                    if (!currentUser) {
+                        setLiveStatus('error', 'ยืนยันตัวตนไม่สำเร็จ');
+                        return;
+                    }
+
+                    // Strict Path: /artifacts/{appId}/public/data/{collectionName}/{docId}
+                    sharedDocRef = doc(db, 'artifacts', appId, 'public', 'data', 'rooc_guild_auction', 'current_round');
+                    this.ready = true;
+                    setLiveStatus('live', 'Real-time พร้อมใช้งาน');
+
+                    if (unsubscribeSnapshot) unsubscribeSnapshot();
+                    unsubscribeSnapshot = onSnapshot(sharedDocRef, (snap) => {
+                        if (snap.exists()) {
+                            const data = snap.data();
+                            if (typeof window.applyRemoteState === 'function') {
+                                window.applyRemoteState(data);
+                            }
+                        } else {
+                            // ยังไม่มีข้อมูลกลางในระบบ ให้บันทึกค่าเริ่มต้นขึ้นไปทันที
+                            this.save(window.getCurrentSyncPayload());
+                        }
+                    }, (error) => {
+                        console.error('Realtime sync error:', error);
+                        setLiveStatus('error', 'ซิงค์ขัดข้อง');
+                        if (typeof window.showToast === 'function') {
+                            window.showToast('ไม่สามารถรับข้อมูลแบบ Real-time ได้', 'error');
+                        }
+                    });
+                } catch (err) {
+                    console.error('Cloud init error:', err);
+                    setLiveStatus('error', 'เชื่อมต่อไม่สำเร็จ');
+                }
+            },
+            async save(payload) {
+                if (!currentUser || !sharedDocRef || !this.ready) return;
+                try {
+                    await setDoc(sharedDocRef, {
+                        ...payload,
+                        updatedAt: Date.now(),
+                        updatedBy: currentUser.uid
+                    });
+                } catch (err) {
+                    console.error('Cloud save error:', err);
+                    if (typeof window.showToast === 'function') {
+                        window.showToast('บันทึกข้อมูลออนไลน์ไม่สำเร็จ', 'error');
+                    }
+                }
+            }
+        };
+    </script>
+
+    <script>
+        const PARSER_PASSWORD = '0986982052'; // สามารถเปลี่ยนรหัสผ่านได้ที่นี่
+        let isParserUnlocked = false;
+
+        const DEFAULT_RAW_TEXT = `[ Card ]
+ === การ์ด ===
+080 : หน้า 1 อันที่หนึ่ง - หน้า 1 อันที่หนึ่ง = 1 กล่อง
+047 : หน้า 1 อันที่สอง - หน้า 1 อันที่สอง = 1 กล่อง
+048 : หน้า 1 อันที่สาม - หน้า 1 อันที่สาม = 1 กล่อง
+054 : หน้า 1 อันที่สี่ - หน้า 1 อันที่สี่ = 1 กล่อง
+056 : หน้า 2 อันที่หนึ่ง - หน้า 2 อันที่หนึ่ง = 1 กล่อง
+057 : หน้า 2 อันที่สอง - หน้า 2 อันที่สอง = 1 กล่อง
+014 : หน้า 2 อันที่สาม - หน้า 2 อันที่สาม = 1 กล่อง
+030 : หน้า 2 อันที่สี่ - หน้า 2 อันที่สี่ = 1 กล่อง
+040 : หน้า 3 อันที่หนึ่ง - หน้า 3 อันที่หนึ่ง = 1 กล่อง
+064 : หน้า 3 อันที่สอง - หน้า 3 อันที่สอง = 1 กล่อง
+=== จิ๊กซอว์บอส ===
+065 : หน้า 3 อันที่สาม - หน้า 3 อันที่สาม = 1 กล่อง
+057 : หน้า 3 อันที่สี่ - หน้า 3 อันที่สี่ = 1 กล่อง
+005 : หน้า 4 อันที่หนึ่ง - หน้า 4 อันที่หนึ่ง = 1 กล่อง
+014 : หน้า 4 อันที่สอง - หน้า 4 อันที่สาม = 2 กล่อง
+=== ขาว ===
+073 : หน้า 1 อันที่หนึ่ง - หน้า 1 อันที่สี่ = 4 กล่อง
+014 : หน้า 2 อันที่หนึ่ง - หน้า 2 อันที่สี่ = 4 กล่อง
+030 : หน้า 3 อันที่หนึ่ง - หน้า 3 อันที่สี่ = 4 กล่อง
+040 : หน้า 4 อันที่หนึ่ง - หน้า 4 อันที่สี่ = 4 กล่อง
+049 : หน้า 5 อันที่หนึ่ง - หน้า 5 อันที่สี่ = 4 กล่อง
+065 : หน้า 6 อันที่หนึ่ง - หน้า 6 อันที่สี่ = 4 กล่อง
+002 : หน้า 7 อันที่หนึ่ง - หน้า 7 อันที่สี่ = 4 กล่อง
+005 : หน้า 8 อันที่หนึ่ง - หน้า 8 อันที่สี่ = 4 กล่อง
+007 : หน้า 9 อันที่หนึ่ง - หน้า 9 อันที่สี่ = 4 กล่อง
+018 : หน้า 10 อันที่หนึ่ง - หน้า 10 อันที่สี่ = 4 กล่อง
+028 : หน้า 11 อันที่หนึ่ง - หน้า 11 อันที่สี่ = 4 กล่อง
+047 : หน้า 12 อันที่หนึ่ง - หน้า 12 อันที่สี่ = 4 กล่อง
+077 : หน้า 13 อันที่หนึ่ง - หน้า 13 อันที่สี่ = 4 กล่อง
+039 : หน้า 14 อันที่หนึ่ง - หน้า 14 อันที่สี่ = 4 กล่อง
+041 : หน้า 15 อันที่หนึ่ง - หน้า 15 อันที่สี่ = 4 กล่อง
+046 : หน้า 16 อันที่หนึ่ง - หน้า 16 อันที่สี่ = 4 กล่อง
+048 : หน้า 17 อันที่หนึ่ง - หน้า 17 อันที่สี่ = 4 กล่อง
+054 : หน้า 18 อันที่หนึ่ง - หน้า 18 อันที่สี่ = 4 กล่อง
+056 : หน้า 19 อันที่หนึ่ง - หน้า 19 อันที่สี่ = 4 กล่อง
+057 : หน้า 20 อันที่หนึ่ง - หน้า 20 อันที่สี่ = 4 กล่อง
+064 : หน้า 21 อันที่หนึ่ง - หน้า 21 อันที่สี่ = 4 กล่อง
+068 : หน้า 22 อันที่หนึ่ง - หน้า 22 อันที่สี่ = 4 กล่อง
+072 : หน้า 23 อันที่หนึ่ง - หน้า 23 อันที่สอง = 2 กล่อง
+=== แดงดำ ===
+080 : หน้า 23 อันที่สาม - หน้า 25 อันที่สอง = 8 กล่อง
+073 : หน้า 25 อันที่สาม - หน้า 27 อันที่สอง = 8 กล่อง
+014 : หน้า 27 อันที่สาม - หน้า 29 อันที่สอง = 8 กล่อง
+030 : หน้า 29 อันที่สาม - หน้า 31 อันที่สอง = 8 กล่อง
+040 : หน้า 31 อันที่สาม - หน้า 33 อันที่สอง = 8 กล่อง
+049 : หน้า 33 อันที่สาม - หน้า 35 อันที่สอง = 8 กล่อง
+065 : หน้า 35 อันที่สาม - หน้า 37 อันที่สอง = 8 กล่อง
+015 : หน้า 37 อันที่สาม - หน้า 39 อันที่สอง = 8 กล่อง
+016 : หน้า 39 อันที่สาม - หน้า 41 อันที่สอง = 8 กล่อง
+029 : หน้า 41 อันที่สาม - หน้า 43 อันที่สอง = 8 กล่อง
+002 : หน้า 43 อันที่สาม - หน้า 45 อันที่สอง = 8 กล่อง
+007 : หน้า 45 อันที่สาม - หน้า 47 อันที่สอง = 8 กล่อง
+018 : หน้า 47 อันที่สาม - หน้า 49 อันที่สอง = 8 กล่อง
+028 : หน้า 49 อันที่สาม - หน้า 51 อันที่สอง = 8 กล่อง
+047 : หน้า 51 อันที่สาม - หน้า 53 อันที่สอง = 8 กล่อง
+048 : หน้า 53 อันที่สาม - หน้า 55 อันที่สอง = 8 กล่อง
+033 : หน้า 55 อันที่สาม - หน้า 57 อันที่สอง = 8 กล่อง
+041 : หน้า 57 อันที่สาม - หน้า 59 อันที่สอง = 8 กล่อง
+035 : หน้า 59 อันที่สาม - หน้า 61 อันที่สอง = 8 กล่อง
+025 : หน้า 61 อันที่สาม - หน้า 63 อันที่สอง = 8 กล่อง
+=== Astrocore ฟ้าใหญ่ ===
+077 : หน้า 1 อันที่หนึ่ง - หน้า 1 อันที่สอง = 2 กล่อง
+030 : หน้า 1 อันที่สาม - หน้า 1 อันที่สี่ = 2 กล่อง
+065 : หน้า 2 อันที่หนึ่ง - หน้า 2 อันที่สอง = 2 กล่อง
+073 : หน้า 2 อันที่สาม - หน้า 2 อันที่สี่ = 2 กล่อง
+004 : หน้า 3 อันที่หนึ่ง - หน้า 3 อันที่สอง = 2 กล่อง
+=== Astrocore แดงใหญ่ ===
+030 : หน้า 3 อันที่สาม - หน้า 3 อันที่สี่ = 2 กล่อง
+065 : หน้า 4 อันที่หนึ่ง - หน้า 4 อันที่สอง = 2 กล่อง
+073 : หน้า 4 อันที่สาม - หน้า 4 อันที่สี่ = 2 กล่อง
+004 : หน้า 5 อันที่หนึ่ง - หน้า 5 อันที่สอง = 2 กล่อง
+029 : หน้า 5 อันที่สาม - หน้า 5 อันที่สี่ = 2 กล่อง
+=== Astrocore ฟ้าเล็ก ===
+064 : หน้า 6 อันที่หนึ่ง - หน้า 6 อันที่สอง = 2 กล่อง
+065 : หน้า 6 อันที่สาม - หน้า 6 อันที่สี่ = 2 กล่อง
+072 : หน้า 7 อันที่หนึ่ง - หน้า 7 อันที่สอง = 2 กล่อง
+073 : หน้า 7 อันที่สาม - หน้า 7 อันที่สี่ = 2 กล่อง
+077 : หน้า 8 อันที่หนึ่ง - หน้า 8 อันที่สอง = 2 กล่อง
+=== Astrocore แดงเล็ก ===
+065 : หน้า 8 อันที่สาม - หน้า 8 อันที่สี่ = 2 กล่อง
+072 : หน้า 9 อันที่หนึ่ง - หน้า 9 อันที่สอง = 2 กล่อง
+073 : หน้า 9 อันที่สาม - หน้า 9 อันที่สี่ = 2 กล่อง
+004 : หน้า 10 อันที่หนึ่ง - หน้า 10 อันที่สอง = 2 กล่อง
+029 : หน้า 10 อันที่สาม - หน้า 10 อันที่สี่ = 2 กล่อง
+Online Player:
+002 - AULARiS | ขาว, แดงดำ
+004 - MONGKOL | Astrocore ฟ้าใหญ่, Astrocore แดงใหญ่, Astrocore แดงเล็ก
+005 - JerryM | จิ๊กซอว์บอส, ขาว
+007 - KJ✩JerNシ | ขาว, แดงดำ
+014 - กลางคืน | การ์ด, จิ๊กซอว์บอส, ขาว, แดงดำ
+015 - ปิติปิวปิ่ววิววิ่ว | แดงดำ
+016 - กัปตันเอง | แดงดำ
+018 - Over | ขาว, แดงดำ
+025 - BluEEYE | แดงดำ
+028 - ไอกาย | ขาว, แดงดำ
+029 - TmOstT | แดงดำ, Astrocore แดงใหญ่, Astrocore แดงเล็ก
+030 - 13O6 | การ์ด, ขาว, แดงดำ, Astrocore ฟ้าใหญ่, Astrocore แดงใหญ่
+033 - โจ๊กเอง | แดงดำ
+035 - Fred | แดงดำ
+039 - น้องเจเอง | ขาว
+040 - JATE | การ์ด, ขาว, แดงดำ
+041 - NongJimm | ขาว, แดงดำ
+046 - ขนมปังปิ้ง | ขาว
+047 - LUXAS | การ์ด, ขาว, แดงดำ
+048 - Harmonic | การ์ด, ขาว, แดงดำ
+049 - MIFFY | ขาว, แดงดำ
+054 - ฉลามภัทร彡 | การ์ด, ขาว
+056 - เมงเยสีหตู | การ์ด, ขาว
+057 - ไหฉันมีขนาดหยี่ | การ์ด, จิ๊กซอว์บอส, ขาว
+064 - อุด้ง888 | การ์ด, ขาว, Astrocore ฟ้าเล็ก
+065 - Adachi | จิ๊กซอว์บอส, ขาว, แดงดำ, Astrocore ฟ้าใหญ่, Astrocore แดงใหญ่, Astrocore ฟ้าเล็ก, Astrocore แดงเล็ก
+068 - lArThUrl | ขาว
+072 - JohnnyX | ขาว, Astrocore ฟ้าเล็ก, Astrocore แดงเล็ก
+073 - Ragnos | ขาว, แดงดำ, Astrocore ฟ้าใหญ่, Astrocore แดงใหญ่, Astrocore ฟ้าเล็ก, Astrocore แดงเล็ก
+077 - ทัชชี่ | ขาว, Astrocore ฟ้าใหญ่, Astrocore ฟ้าเล็ก
+080 - สนิมดำ | การ์ด, แดงดำ`;
+
+        const CATEGORY_ORDER = [
+            'การ์ด', 'จิ๊กซอว์บอส', 'ขาว', 'แดงดำ',
+            'Astrocore ฟ้าใหญ่', 'Astrocore แดงใหญ่', 'Astrocore ฟ้าเล็ก', 'Astrocore แดงเล็ก'
+        ];
+
+        const MAIN_GROUP_ORDER = ['CARD', 'FEATHER', 'ASTROCORE'];
+
+        const MAIN_GROUP_META = {
+            CARD: {
+                label: 'CARD',
+                desc: 'การ์ด & จิ๊กซอว์บอส',
+                icon: 'fa-id-card',
+                headerClass: 'bg-purple-500/15 border-purple-500/35 text-purple-300',
+                badgeClass: 'bg-purple-500/15 text-purple-200 border-purple-500/35',
+                boxColor: 'text-purple-300'
+            },
+            FEATHER: {
+                label: 'FEATHER',
+                desc: 'ขนขาว & ขนแดงดำ',
+                icon: 'fa-feather-pointed',
+                headerClass: 'bg-rose-500/15 border-rose-500/35 text-rose-200',
+                badgeClass: 'bg-rose-500/15 text-rose-200 border-rose-500/35',
+                boxColor: 'text-rose-300'
+            },
+            ASTROCORE: {
+                label: 'ASTROCORE',
+                desc: 'ฟ้าใหญ่ / แดงใหญ่ / ฟ้าเล็ก / แดงเล็ก',
+                icon: 'fa-atom',
+                headerClass: 'bg-cyanro-500/15 border-cyanro-500/35 text-cyanro-200',
+                badgeClass: 'bg-cyanro-500/15 text-cyanro-200 border-cyanro-500/35',
+                boxColor: 'text-cyanro-300'
+            },
+            OTHER: {
+                label: 'OTHER',
+                desc: 'หมวดอื่นๆ',
+                icon: 'fa-box-open',
+                headerClass: 'bg-slate-700/30 border-slate-500/35 text-slate-200',
+                badgeClass: 'bg-slate-700/30 text-slate-200 border-slate-500/35',
+                boxColor: 'text-slate-200'
+            }
+        };
+
+        function getMainGroup(category) {
+            const cat = String(category || '').trim();
+            if (cat === 'การ์ด' || cat === 'จิ๊กซอว์บอส' || cat.toLowerCase().includes('card') || cat.includes('จิ๊กซอว์')) {
+                return 'CARD';
+            }
+            if (cat === 'ขาว' || cat === 'แดงดำ' || cat.includes('ขน')) {
+                return 'FEATHER';
+            }
+            if (cat.toLowerCase().includes('astrocore')) {
+                return 'ASTROCORE';
+            }
+            return 'OTHER';
+        }
+
+        let state = {
+            players: {},   // code -> { code, name, declaredCategories, delivered, items: [] }
+            entries: [],   // { id, category, code, range, qty }
+            rawText: DEFAULT_RAW_TEXT
+        };
+
+        let activeModalCode = null;
+
+        /**
+         * แปลงคำบอกลำดับภาษาไทยเป็นตัวเลขสั้นกระชับ
+         * เช่น "อันที่หนึ่ง" / "อันหนึ่ง" / "ที่หนึ่ง" / "อันที่ 1" -> "อัน 1"
+         */
+        function normalizeThaiNumbers(text) {
+            if (!text) return '';
+            const numMap = [
+                ['สิบ', '10'],
+                ['หนึ่ง', '1'],
+                ['สอง', '2'],
+                ['สาม', '3'],
+                ['สี่', '4'],
+                ['ห้า', '5'],
+                ['หก', '6'],
+                ['เจ็ด', '7'],
+                ['แปด', '8'],
+                ['เก้า', '9']
+            ];
+
+            let result = String(text);
+            numMap.forEach(([word, digit]) => {
+                // จับ "อันที่หนึ่ง", "อันหนึ่ง", "ที่หนึ่ง"
+                result = result.replace(new RegExp(`อันที่\\s*${word}`, 'g'), `อัน ${digit}`);
+                result = result.replace(new RegExp(`อัน\\s*${word}`, 'g'), `อัน ${digit}`);
+                result = result.replace(new RegExp(`ที่\\s*${word}`, 'g'), `อัน ${digit}`);
+            });
+
+            // ปรับรูปแบบ "อันที่ 1", "อันที่ 2" ให้เป็น "อัน 1", "อัน 2"
+            result = result.replace(/อันที่\s*(\d+)/g, 'อัน $1');
+            // ลดช่องว่างซ้ำหลังคำว่า "อัน" เช่น "อัน  3" -> "อัน 3"
+            result = result.replace(/อัน\s{2,}(\d+)/g, 'อัน $1');
+            return result;
+        }
+
+        function convertTextareaThaiNumbers() {
+            const ta = document.getElementById('rawInput');
+            const converted = normalizeThaiNumbers(ta.value);
+            if (converted === ta.value) {
+                showToast('ข้อความเป็นตัวเลขอยู่แล้ว ไม่มีการเปลี่ยนแปลง', 'info');
+                return;
+            }
+            ta.value = converted;
+            showToast('แปลงคำไทยเป็นตัวเลขเรียบร้อยแล้ว!', 'success');
+        }
+
+        function parseRawData(raw) {
+            const lines = raw.split(/\r?\n/);
+            let currentCategory = null;
+            let inOnlineSection = false;
+
+            const players = {};
+            const entries = [];
+
+            lines.forEach((rawLine, idx) => {
+                const line = rawLine.trim();
+                if (!line || line.startsWith('[ Card ]')) return;
+
+                if (/^Online Player:/i.test(line)) {
+                    inOnlineSection = true;
+                    currentCategory = null;
+                    return;
+                }
+
+                const catMatch = line.match(/^===\s*(.+?)\s*===$/);
+                if (catMatch) {
+                    currentCategory = catMatch[1].trim();
+                    inOnlineSection = false;
+                    return;
+                }
+
+                if (inOnlineSection) {
+                    // Format: 002 - AULARiS | ขาว, แดงดำ
+                    const pMatch = line.match(/^(\d{3})\s*-\s*([^|]+)(?:\|\s*(.+))?$/);
+                    if (pMatch) {
+                        const code = pMatch[1].trim();
+                        const name = pMatch[2].trim();
+                        const declared = pMatch[3] ? pMatch[3].split(',').map(s => s.trim()).filter(Boolean) : [];
+                        if (!players[code]) {
+                            players[code] = { code, name, declaredCategories: declared, delivered: false, items: [] };
+                        } else {
+                            players[code].name = name;
+                            players[code].declaredCategories = declared;
+                        }
+                    }
+                    return;
+                }
+
+                if (currentCategory) {
+                    // Format: 080 : หน้า 1 อันที่หนึ่ง - หน้า 1 อันที่หนึ่ง = 1 กล่อง
+                    const itemMatch = line.match(/^(\d{3})\s*:\s*(.+?)\s*=\s*(\d+)/);
+                    if (itemMatch) {
+                        const code = itemMatch[1].trim();
+                        const range = normalizeThaiNumbers(itemMatch[2].trim());
+                        const qty = parseInt(itemMatch[3], 10) || 0;
+                        const entry = { id: `${currentCategory}-${code}-${idx}`, category: currentCategory, code, range, qty };
+                        entries.push(entry);
+
+                        if (!players[code]) {
+                            players[code] = { code, name: `ผู้เล่น ${code}`, declaredCategories: [], delivered: false, items: [] };
+                        }
+                        players[code].items.push(entry);
+                    }
+                }
+            });
+
+            return { players, entries };
+        }
+
+        function populateCategoryFilter() {
+            const select = document.getElementById('filterCategory');
+            const cats = new Set([...CATEGORY_ORDER, ...state.entries.map(e => e.category)]);
+            select.innerHTML = '<option value="">ทุกหมวดหมู่</option>' +
+                Array.from(cats).map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join('');
+        }
+
+        function renderAll() {
+            renderKPIs();
+            renderPlayers();
+            renderCategories();
+        }
+
+        function renderKPIs() {
+            const playerList = Object.values(state.players);
+            const totalPlayers = playerList.length;
+            const totalEntries = state.entries.length;
+            const totalBoxes = state.entries.reduce((sum, e) => sum + e.qty, 0);
+            const deliveredCount = playerList.filter(p => p.delivered).length;
+
+            document.getElementById('kpiPlayers').textContent = totalPlayers;
+            document.getElementById('kpiEntries').textContent = totalEntries;
+            document.getElementById('kpiBoxes').textContent = totalBoxes.toLocaleString('th-TH');
+            document.getElementById('kpiDelivered').textContent = `${deliveredCount} / ${totalPlayers}`;
+            const pct = totalPlayers ? Math.round((deliveredCount / totalPlayers) * 100) : 0;
+            document.getElementById('kpiDeliveredBar').style.width = pct + '%';
+        }
+
+        function getCategoryBadgeClass(cat) {
+            if (cat === 'การ์ด') return 'bg-purple-500/15 text-purple-300 border-purple-500/30';
+            if (cat === 'จิ๊กซอว์บอส') return 'bg-amber-500/15 text-amber-300 border-amber-500/30';
+            if (cat === 'ขาว') return 'bg-slate-200/15 text-slate-200 border-slate-400/30';
+            if (cat === 'แดงดำ') return 'bg-rose-500/15 text-rose-300 border-rose-500/30';
+            if (cat.includes('ฟ้า')) return 'bg-cyanro-500/15 text-cyanro-300 border-cyanro-500/30';
+            return 'bg-orange-500/15 text-orange-300 border-orange-500/30';
+        }
+
+        function renderPlayers() {
+            const q = document.getElementById('searchPlayer').value.trim().toLowerCase();
+            const catFilter = document.getElementById('filterCategory').value;
+            const groupFilter = document.getElementById('filterMainGroup').value;
+            const delFilter = document.getElementById('filterDelivery').value;
+
+            const list = Object.values(state.players)
+                .sort((a, b) => a.code.localeCompare(b.code))
+                .filter(p => {
+                    const matchQ = !q || p.code.toLowerCase().includes(q) || p.name.toLowerCase().includes(q);
+                    const matchCat = !catFilter || p.items.some(i => i.category === catFilter);
+                    const matchGroup = !groupFilter || p.items.some(i => getMainGroup(i.category) === groupFilter);
+                    const matchDel = !delFilter || (delFilter === 'done' ? p.delivered : !p.delivered);
+                    return matchQ && matchCat && matchGroup && matchDel;
+                });
+
+            const grid = document.getElementById('playersGrid');
+            const empty = document.getElementById('playersEmpty');
+
+            if (!list.length) {
+                grid.innerHTML = '';
+                empty.classList.remove('hidden');
+                return;
+            }
+            empty.classList.add('hidden');
+
+            grid.innerHTML = list.map(p => {
+                const totalBoxes = p.items.reduce((s, i) => s + i.qty, 0);
+                const grouped = {};
+                const mainGroupTotals = {};
+                p.items.forEach(i => {
+                    grouped[i.category] = (grouped[i.category] || 0) + i.qty;
+                    const mg = getMainGroup(i.category);
+                    mainGroupTotals[mg] = (mainGroupTotals[mg] || 0) + i.qty;
+                });
+
+                const mainGroupBadges = [...MAIN_GROUP_ORDER, 'OTHER']
+                    .filter(mg => mainGroupTotals[mg] > 0)
+                    .map(mg => {
+                        const meta = MAIN_GROUP_META[mg];
+                        return `<span class="text-[11px] font-semibold px-2 py-0.5 rounded-md border ${meta.badgeClass}"><i class="fa-solid ${meta.icon} mr-1 text-[10px]"></i>${meta.label} ${mainGroupTotals[mg]}</span>`;
+                    }).join('');
+
+                return `
+                    <div onclick="openPlayerModal('${p.code}')" class="glass-card rounded-2xl p-4 cursor-pointer hover:border-gold-400/50 transition group flex flex-col justify-between ${p.delivered ? 'opacity-85' : ''}">
+                        <div>
+                            <div class="flex items-start justify-between gap-2">
+                                <div class="flex items-center gap-2.5">
+                                    <span class="px-2.5 py-1 rounded-lg bg-navy-950 border border-gold-500/30 font-mono text-sm font-bold text-gold-400">${esc(p.code)}</span>
+                                    <div>
+                                        <h3 class="font-bold text-white group-hover:text-gold-300 transition">${esc(p.name)}</h3>
+                                        <p class="text-xs text-slate-400">${p.items.length} ช่วงรายการ • ${totalBoxes} กล่อง</p>
+                                    </div>
+                                </div>
+                                <button onclick="event.stopPropagation(); toggleDelivered('${p.code}')" class="text-xs px-2.5 py-1 rounded-lg border font-medium transition ${p.delivered ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/35' : 'bg-navy-900 text-slate-400 border-navy-700 hover:text-white'}">
+                                    <i class="fa-solid ${p.delivered ? 'fa-check' : 'fa-clock'} mr-1"></i>${p.delivered ? 'รับแล้ว' : 'รอรับ'}
+                                </button>
+                            </div>
+
+                            ${mainGroupBadges ? `<div class="mt-3 flex flex-wrap gap-1.5">${mainGroupBadges}</div>` : ''}
+
+                            <div class="mt-2 flex flex-wrap gap-1.5">
+                                ${Object.entries(grouped).map(([cat, qty]) => `
+                                    <span class="text-[10px] px-1.5 py-0.5 rounded-md border ${getCategoryBadgeClass(cat)}">${esc(cat)} ${qty}</span>
+                                `).join('')}
+                            </div>
+                        </div>
+
+                        <div class="mt-3 pt-2.5 border-t border-navy-700/70 flex items-center justify-between text-xs text-cyanro-400">
+                            <span>ดูรายละเอียดหน้า/ชิ้น</span>
+                            <i class="fa-solid fa-chevron-right group-hover:translate-x-0.5 transition"></i>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function renderCategories() {
+            const grid = document.getElementById('categoriesGrid');
+            const cats = [...new Set([...CATEGORY_ORDER, ...state.entries.map(e => e.category)])];
+
+            grid.innerHTML = cats.map(cat => {
+                const items = state.entries.filter(e => e.category === cat);
+                const totalBoxes = items.reduce((s, i) => s + i.qty, 0);
+
+                return `
+                    <div class="glass-card rounded-2xl p-5 space-y-3">
+                        <div class="flex items-center justify-between border-b border-navy-700/80 pb-3">
+                            <div class="flex items-center gap-2">
+                                <span class="px-2.5 py-1 rounded-lg border text-xs font-semibold ${getCategoryBadgeClass(cat)}">${esc(cat)}</span>
+                                <span class="text-xs text-slate-400">${items.length} รายการ</span>
+                            </div>
+                            <span class="text-sm font-bold text-gold-400">${totalBoxes} กล่อง</span>
+                        </div>
+                        ${items.length ? `
+                            <div class="space-y-1.5 max-h-60 overflow-y-auto pr-1 text-xs">
+                                ${items.map(it => {
+                                    const pName = state.players[it.code]?.name || '';
+                                    return `
+                                        <div class="flex items-center justify-between gap-2 py-1.5 px-2.5 rounded-lg bg-navy-900/70">
+                                            <div class="min-w-0">
+                                                <span class="font-mono font-bold text-gold-400">${esc(it.code)}</span>
+                                                <span class="text-slate-300 font-medium ml-1">${esc(pName)}</span>
+                                                <div class="text-[11px] text-slate-400 truncate">${esc(it.range)}</div>
+                                            </div>
+                                            <span class="font-bold text-cyanro-300 shrink-0">${it.qty} กล่อง</span>
+                                        </div>
+                                    `;
+                                }).join('')}
+                            </div>
+                        ` : '<p class="text-xs text-slate-500">ไม่มีรายการในหมวดนี้</p>'}
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function openPlayerModal(code) {
+            const p = state.players[code];
+            if (!p) return;
+            activeModalCode = code;
+
+            const totalBoxes = p.items.reduce((s, i) => s + i.qty, 0);
+            document.getElementById('modalCode').textContent = p.code;
+            document.getElementById('modalName').textContent = p.name;
+            document.getElementById('modalSubtitle').textContent = `รวม ${p.items.length} ช่วงรายการ • ${totalBoxes} กล่อง`;
+
+            const cb = document.getElementById('modalDeliveredCheckbox');
+            cb.checked = !!p.delivered;
+            cb.onchange = () => {
+                p.delivered = cb.checked;
+                saveState();
+                renderAll();
+                showToast(`${p.name}: ${p.delivered ? 'รับของแล้ว' : 'ยังไม่รับของ'}`, 'info');
+            };
+
+            document.getElementById('modalCopyDiscordBtn').onclick = () => copyPlayerDiscord(code);
+
+            const body = document.getElementById('modalBody');
+            if (!p.items.length) {
+                body.innerHTML = '<p class="text-sm text-slate-400 text-center py-6">ผู้เล่นนี้ไม่มีรายการประมูล/กล่องที่จัดสรร</p>';
+            } else {
+                const groupedByMain = {};
+                p.items.forEach(it => {
+                    const mg = getMainGroup(it.category);
+                    if (!groupedByMain[mg]) groupedByMain[mg] = [];
+                    groupedByMain[mg].push(it);
+                });
+
+                const orderedGroups = [...MAIN_GROUP_ORDER, 'OTHER'].filter(mg => groupedByMain[mg]?.length);
+
+                body.innerHTML = orderedGroups.map(mg => {
+                    const meta = MAIN_GROUP_META[mg];
+                    const items = groupedByMain[mg];
+                    const groupBoxes = items.reduce((s, i) => s + i.qty, 0);
+
+                    return `
+                        <div class="rounded-2xl border border-navy-700/90 bg-navy-950/60 overflow-hidden">
+                            <div class="px-4 py-2.5 border-b border-navy-700/80 flex items-center justify-between gap-2 ${meta.headerClass}">
+                                <div class="flex items-center gap-2 min-w-0">
+                                    <i class="fa-solid ${meta.icon}"></i>
+                                    <span class="font-bold tracking-wide text-sm">${meta.label}</span>
+                                    <span class="text-[11px] opacity-80 truncate">(${meta.desc})</span>
+                                </div>
+                                <span class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-navy-950/70 border border-white/10 shrink-0">${groupBoxes} กล่อง</span>
+                            </div>
+                            <div class="p-3 space-y-2">
+                                ${items.map(it => `
+                                    <div class="p-3 rounded-xl bg-navy-900/90 border border-navy-700/80 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                                        <div>
+                                            <span class="text-xs font-semibold px-2 py-0.5 rounded-md border ${getCategoryBadgeClass(it.category)}">${esc(it.category)}</span>
+                                            <div class="text-sm text-white font-medium mt-1.5">${esc(it.range)}</div>
+                                        </div>
+                                        <div class="text-right shrink-0">
+                                            <span class="text-lg font-bold text-gold-400">${it.qty}</span>
+                                            <span class="text-xs text-slate-400 ml-1">กล่อง</span>
+                                        </div>
+                                    </div>
+                                `).join('')}
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+            }
+
+            const modal = document.getElementById('playerModal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closePlayerModal() {
+            const modal = document.getElementById('playerModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+            activeModalCode = null;
+        }
+
+        function toggleDelivered(code) {
+            const p = state.players[code];
+            if (!p) return;
+            p.delivered = !p.delivered;
+            saveState();
+            renderAll();
+            showToast(`${p.name} -> ${p.delivered ? 'รับของแล้ว' : 'รอรับ'}`, 'success');
+        }
+
+        function buildPlayerDiscordText(p) {
+            const totalBoxes = p.items.reduce((s, i) => s + i.qty, 0);
+            const statusIcon = p.delivered ? '✅ รับแล้ว' : '⏳ รอรับ';
+            let txt = `**📦 สรุปของ ${p.code} - ${p.name}** (${statusIcon})\n`;
+            if (!p.items.length) {
+                txt += `• ไม่มีรายการที่จัดสรร\n`;
+            } else {
+                const groupedByMain = {};
+                p.items.forEach(it => {
+                    const mg = getMainGroup(it.category);
+                    if (!groupedByMain[mg]) groupedByMain[mg] = [];
+                    groupedByMain[mg].push(it);
+                });
+                [...MAIN_GROUP_ORDER, 'OTHER'].forEach(mg => {
+                    const items = groupedByMain[mg];
+                    if (!items?.length) return;
+                    const groupBoxes = items.reduce((s, i) => s + i.qty, 0);
+                    txt += `**[${mg}]** (${groupBoxes} กล่อง)\n`;
+                    items.forEach(it => {
+                        txt += `  • **${it.category}**: ${it.range} = **${it.qty} กล่อง**\n`;
+                    });
+                });
+                txt += `รวมทั้งหมด: **${totalBoxes} กล่อง**`;
+            }
+            return txt.trim();
+        }
+
+        function copyPlayerDiscord(code) {
+            const p = state.players[code];
+            if (!p) return;
+            copyToClipboard(buildPlayerDiscordText(p), `คัดลอกสรุปของ ${p.name} แล้ว`);
+        }
+
+        function copyAllDiscord() {
+            const list = Object.values(state.players).sort((a, b) => a.code.localeCompare(b.code));
+            if (!list.length) return showToast('ไม่มีข้อมูลให้คัดลอก', 'warning');
+            const totalBoxes = state.entries.reduce((s, i) => s + i.qty, 0);
+            let txt = `**📋 สรุปประมูลรายบุคคล ROOC (รวม ${list.length} คน / ${totalBoxes} กล่อง)**\n━━━━━━━━━━━━━━━━━━━━\n`;
+            list.forEach(p => { txt += buildPlayerDiscordText(p) + '\n\n'; });
+            copyToClipboard(txt.trim(), 'คัดลอกสรุปทั้งหมดสำหรับ Discord แล้ว');
+        }
+
+        function exportCSV() {
+            const headers = ['รหัส', 'ชื่อผู้เล่น', 'สถานะรับของ', 'หมวดหมู่', 'ช่วงหน้า/ชิ้น', 'จำนวนกล่อง'];
+            const rows = [];
+            Object.values(state.players).sort((a, b) => a.code.localeCompare(b.code)).forEach(p => {
+                if (!p.items.length) {
+                    rows.push([p.code, `"${p.name.replace(/"/g, '""')}"`, p.delivered ? 'รับแล้ว' : 'รอรับ', '-', '-', 0].join(','));
+                } else {
+                    p.items.forEach(it => {
+                        rows.push([
+                            p.code,
+                            `"${p.name.replace(/"/g, '""')}"`,
+                            p.delivered ? 'รับแล้ว' : 'รอรับ',
+                            `"${it.category.replace(/"/g, '""')}"`,
+                            `"${it.range.replace(/"/g, '""')}"`,
+                            it.qty
+                        ].join(','));
+                    });
+                }
+            });
+            const csv = '\uFEFF' + [headers.join(','), ...rows].join('\n');
+            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `ROOC_Loot_Summary_${new Date().toISOString().split('T')[0]}.csv`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            showToast('ดาวน์โหลดไฟล์ CSV เรียบร้อยแล้ว', 'success');
+        }
+
+        function loadRawTextIntoTextarea() {
+            document.getElementById('rawInput').value = state.rawText;
+            showToast('โหลดข้อมูลปัจจุบันลงช่องแก้ไขแล้ว', 'info');
+        }
+
+        function applyRawParser() {
+            const ta = document.getElementById('rawInput');
+            const raw = normalizeThaiNumbers(ta.value);
+            ta.value = raw;
+            const parsed = parseRawData(raw);
+            // คงสถานะการรับของเดิมไว้หากรหัสผู้เล่นยังอยู่
+            Object.keys(state.players).forEach(code => {
+                if (parsed.players[code]) {
+                    parsed.players[code].delivered = !!state.players[code].delivered;
+                }
+            });
+            state = { ...parsed, rawText: raw };
+            populateCategoryFilter();
+            renderAll();
+            saveState();
+            showToast('ประมวลผลและอัปเดตข้อมูลเรียบร้อยแล้ว', 'success');
+        }
+
+        function getCurrentSyncPayload() {
+            const deliveredMap = {};
+            Object.values(state.players).forEach(p => { deliveredMap[p.code] = !!p.delivered; });
+            return { rawText: state.rawText, deliveredMap };
+        }
+        window.getCurrentSyncPayload = getCurrentSyncPayload;
+
+        function applyRemoteState(data) {
+            if (!data) return;
+            const raw = data.rawText ? data.rawText : DEFAULT_RAW_TEXT;
+            const parsed = parseRawData(raw);
+            if (data.deliveredMap) {
+                Object.keys(data.deliveredMap).forEach(code => {
+                    if (parsed.players[code]) parsed.players[code].delivered = !!data.deliveredMap[code];
+                });
+            }
+            state = { ...parsed, rawText: raw };
+            populateCategoryFilter();
+            const rawInput = document.getElementById('rawInput');
+            if (rawInput && document.activeElement !== rawInput) {
+                rawInput.value = state.rawText;
+            }
+            renderAll();
+
+            // อัปเดต checkbox ใน modal หากเปิดอยู่
+            if (activeModalCode && state.players[activeModalCode]) {
+                const cb = document.getElementById('modalDeliveredCheckbox');
+                if (cb) cb.checked = !!state.players[activeModalCode].delivered;
+            }
+        }
+        window.applyRemoteState = applyRemoteState;
+
+        function saveState() {
+            if (window.cloudSync && window.cloudSync.ready) {
+                window.cloudSync.save(getCurrentSyncPayload());
+            }
+        }
+
+        function init() {
+            const parsed = parseRawData(DEFAULT_RAW_TEXT);
+            state = { ...parsed, rawText: DEFAULT_RAW_TEXT };
+            populateCategoryFilter();
+            document.getElementById('rawInput').value = state.rawText;
+            renderAll();
+
+            if (window.cloudSync) {
+                window.cloudSync.init();
+            }
+        }
+        function resetToDefault() {
+            closeConfirmModal();
+            const parsed = parseRawData(DEFAULT_RAW_TEXT);
+            state = { ...parsed, rawText: DEFAULT_RAW_TEXT };
+            populateCategoryFilter();
+            document.getElementById('rawInput').value = state.rawText;
+            renderAll();
+            saveState();
+            showToast('รีเซ็ตเป็นข้อมูลเริ่มต้นเรียบร้อยแล้ว', 'info');
+        }
+
+        function updateParserLockUI() {
+            document.getElementById('parserLockScreen').classList.toggle('hidden', isParserUnlocked);
+            document.getElementById('parserContent').classList.toggle('hidden', !isParserUnlocked);
+        }
+
+        function unlockParser(event) {
+            if (event) event.preventDefault();
+            const input = document.getElementById('parserPasswordInput');
+            const errEl = document.getElementById('parserLockError');
+            const entered = input ? input.value : '';
+
+            if (entered === PARSER_PASSWORD) {
+                isParserUnlocked = true;
+                if (errEl) errEl.classList.add('hidden');
+                if (input) input.value = '';
+                updateParserLockUI();
+                showToast('ปลดล็อกหน้าวาง/แก้ไขข้อมูลดิบแล้ว', 'success');
+            } else {
+                if (errEl) errEl.classList.remove('hidden');
+                showToast('รหัสผ่านไม่ถูกต้อง', 'error');
+            }
+        }
+
+        function lockParser() {
+            isParserUnlocked = false;
+            const errEl = document.getElementById('parserLockError');
+            if (errEl) errEl.classList.add('hidden');
+            updateParserLockUI();
+            showToast('ล็อกหน้าวาง/แก้ไขข้อมูลดิบแล้ว', 'info');
+        }
+
+        function confirmResetDefault() {
+            const modal = document.getElementById('confirmModal');
+            if (modal) {
+                modal.classList.remove('hidden');
+                modal.classList.add('flex');
+            }
+        }
+
+        function closeConfirmModal() {
+            const modal = document.getElementById('confirmModal');
+            if (modal) {
+                modal.classList.add('hidden');
+                modal.classList.remove('flex');
+            }
+        }
+
+        function switchTab(tab) {
+            ['players', 'categories', 'parser'].forEach(t => {
+                document.getElementById(`view-${t}`).classList.toggle('hidden', t !== tab);
+                const btn = document.getElementById(`tab-${t}`);
+                btn.className = t === tab
+                    ? 'px-4 py-2.5 text-sm font-semibold rounded-t-xl border-b-2 border-gold-400 text-gold-400 bg-navy-800/60 transition flex items-center gap-2'
+                    : 'px-4 py-2.5 text-sm font-medium rounded-t-xl border-b-2 border-transparent text-slate-400 hover:text-slate-200 hover:bg-navy-800/30 transition flex items-center gap-2';
+            });
+            if (tab === 'parser') {
+                updateParserLockUI();
+            }
+        }
+
+        function copyToClipboard(text, successMsg) {
+            const ta = document.createElement('textarea');
+            ta.value = text;
+            ta.style.position = 'fixed';
+            ta.style.opacity = '0';
+            document.body.appendChild(ta);
+            ta.select();
+            try {
+                document.execCommand('copy');
+                showToast(successMsg, 'success');
+            } catch (e) {
+                showToast('ไม่สามารถคัดลอกได้', 'error');
+            }
+            document.body.removeChild(ta);
+        }
+
+        function showToast(msg, type = 'info') {
+            const colors = {
+                success: 'bg-emerald-900/95 border-emerald-500/50 text-emerald-200',
+                warning: 'bg-amber-900/95 border-amber-500/50 text-amber-200',
+                error: 'bg-rose-900/95 border-rose-500/50 text-rose-200',
+                info: 'bg-navy-800/95 border-cyanro-500/50 text-cyanro-200'
+            };
+            const el = document.createElement('div');
+            el.className = `toast-enter pointer-events-auto px-4 py-3 rounded-xl border shadow-xl text-sm font-medium ${colors[type] || colors.info}`;
+            el.textContent = msg;
+            document.getElementById('toastContainer').appendChild(el);
+            setTimeout(() => { el.style.opacity = '0'; setTimeout(() => el.remove(), 250); }, 2800);
+        }
+
+        function esc(s) {
+            return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+        }
+
+        window.onload = init;
+    </script>
+</body>
+</html>
